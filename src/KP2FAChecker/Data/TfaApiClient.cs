@@ -128,7 +128,7 @@ namespace KP2FAChecker.Data
         private OpenPgpSignatureVerifier GetVerifier()
         {
             if (_verifier == null)
-                _verifier = TfaTrustAnchor.CreateVerifier();
+                _verifier = DirectoryTrustAnchor.CreateVerifier();
             return _verifier;
         }
 
