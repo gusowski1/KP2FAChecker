@@ -154,14 +154,14 @@ namespace KP2FAChecker.SelfCheck
             Assert("dir value + not stored -> \"[Inactive] ...\"",
                 TfaColumnProvider.ComposeCellValue("TOTP, Security Key", false)
                     == "[Inactive] TOTP, Security Key");
-            // 3 + 5: no directory match + stored OTP -> "Active".
-            Assert("no dir + stored -> \"Active\"",
-                TfaColumnProvider.ComposeCellValue(string.Empty, true) == "Active");
+            // 3 + 5: no directory match + stored OTP -> "[Active]" (consistent bracket form).
+            Assert("no dir + stored -> \"[Active]\"",
+                TfaColumnProvider.ComposeCellValue(string.Empty, true) == "[Active]");
             // 4 + 5: neither -> empty.
             Assert("no dir + not stored -> empty",
                 TfaColumnProvider.ComposeCellValue(string.Empty, false) == string.Empty);
-            Assert("null dir + stored -> \"Active\"",
-                TfaColumnProvider.ComposeCellValue(null, true) == "Active");
+            Assert("null dir + stored -> \"[Active]\"",
+                TfaColumnProvider.ComposeCellValue(null, true) == "[Active]");
 
             // HasStoredOtp field-name scan -----------------------------------------------------
             Assert("no fields -> not stored",

@@ -72,11 +72,12 @@ namespace KP2FAChecker.UI
         /// <list type="bullet">
         /// <item>directory match + stored OTP -&gt; "[Active] &lt;value&gt;"</item>
         /// <item>directory match + no stored OTP -&gt; "[Inactive] &lt;value&gt;"</item>
-        /// <item>no directory match + stored OTP -&gt; "Active"</item>
+        /// <item>no directory match + stored OTP -&gt; "[Active]"</item>
         /// <item>neither -&gt; empty</item>
         /// </list>
         /// The status indicator is a prefix so it always sits at position 0 regardless of the
         /// directory value's length; "[Inactive]" surfaces that 2FA is possible but not yet set up.
+        /// The "[Active]" form is used consistently whether or not the domain is in the directory.
         /// </summary>
         internal static string ComposeCellValue(string directoryValue, bool hasStoredOtp)
         {
@@ -85,7 +86,7 @@ namespace KP2FAChecker.UI
             if (hasDirectoryValue)
                 return (hasStoredOtp ? "[Active] " : "[Inactive] ") + directoryValue;
 
-            return hasStoredOtp ? "Active" : string.Empty;
+            return hasStoredOtp ? "[Active]" : string.Empty;
         }
 
         /// <summary>
