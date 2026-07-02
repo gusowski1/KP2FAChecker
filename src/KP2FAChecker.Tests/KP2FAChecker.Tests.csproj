@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Same TFM as the plugin (net48) — SDK/tooling is .NET 10, TFM stays net48 on purpose;
+         see Story F-N planning notes in CLAUDE.local.md. This project is test infrastructure
+         only and is never shipped in the .plgx / .dll (see build.ps1 — untouched by this project). -->
+    <TargetFramework>net48</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <Nullable>disable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- All test packages PrivateAssets="all": this project never flows into a consumer and
+         must never leak into the shipped .plgx/.dll. -->
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1">
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="xunit" Version="2.9.2">
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="TngTech.ArchUnitNET" Version="0.13.3">
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="TngTech.ArchUnitNET.xUnit" Version="0.13.3">
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- KeePass.exe must be present at test runtime: loading the plugin assembly (KP2FACheckerExt
+         derives from KeePass.Plugins.Plugin) resolves it. Copy it into the test output (Private=true),
+         unlike the plugin project which sets Private=false. Supplied locally in Libs\ (gitignored). -->
+    <Reference Include="KeePass">
+      <HintPath>..\..\Libs\KeePass.exe</HintPath>
+      <Private>true</Private>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\KP2FAChecker\KP2FAChecker.csproj" />
+  </ItemGroup>
+
+</Project>
