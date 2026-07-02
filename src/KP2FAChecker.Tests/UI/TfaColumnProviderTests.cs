@@ -41,17 +41,26 @@ namespace KP2FAChecker.Tests.UI
             Assert.False(provider.SupportsCellAction(null));
         }
 
+        // directoryHasData = the directory was consultable for this entry and simply had no match
+        // (story F-Q, case (a)). When hasStoredOtp is true the flag is irrelevant (stored always wins
+        // -> "[Active]"). When directoryValue is non-empty the flag is likewise irrelevant (a
+        // directory hit always wins). Only the fully-blank + not-stored combination distinguishes
+        // "[No Data]" (case a: directory consulted, no hit) from "" (case b/c: not consultable / no
+        // URL). null directoryValue is treated the same as empty, consistent with existing behaviour.
         [Theory]
-        [InlineData("TOTP, Security Key", true, "[Active] TOTP, Security Key")]
-        [InlineData("TOTP, Security Key", false, "[Inactive] TOTP, Security Key")]
-        [InlineData("", true, "[Active]")]
-        [InlineData("", false, "")]
-        [InlineData(null, true, "[Active]")]
-        [InlineData(null, false, "")]
+        [InlineData("TOTP, Security Key", true, true, "[Active] TOTP, Security Key")]
+        [InlineData("TOTP, Security Key", false, true, "[Inactive] TOTP, Security Key")]
+        [InlineData("", true, true, "[Active]")]
+        [InlineData("", true, false, "[Active]")]
+        [InlineData("", false, true, "[No Data]")]
+        [InlineData("", false, false, "")]
+        [InlineData(null, false, false, "")]
+        [InlineData(null, false, true, "[No Data]")]
         public void ComposeCellValue_formats_status_prefix(
-            string directoryValue, bool hasStoredOtp, string expected)
+            string directoryValue, bool hasStoredOtp, bool directoryHasData, string expected)
         {
-            Assert.Equal(expected, TfaColumnProvider.ComposeCellValue(directoryValue, hasStoredOtp));
+            Assert.Equal(expected,
+                TfaColumnProvider.ComposeCellValue(directoryValue, hasStoredOtp, directoryHasData));
         }
 
         [Fact]

@@ -148,23 +148,33 @@ namespace KP2FAChecker.SelfCheck
         {
             Section("stored-OTP state (column overlay)");
 
-            // ComposeCellValue truth table -----------------------------------------------------
+            // ComposeCellValue truth table (story F-Q: 3rd bool = directoryHasData, i.e. the
+            // directory was consultable for this entry and simply had no match) --------------------
             // 2: directory match + stored OTP -> "[Active] <value>" (one prefix only).
-            Assert("dir value + stored -> \"[Active] ...\"",
-                TfaColumnProvider.ComposeCellValue("TOTP, Security Key", true)
+            Assert("dir value + stored + dataAvailable -> \"[Active] ...\"",
+                TfaColumnProvider.ComposeCellValue("TOTP, Security Key", true, true)
                     == "[Active] TOTP, Security Key");
             // 1: directory match + no stored OTP -> "[Inactive] <value>".
-            Assert("dir value + not stored -> \"[Inactive] ...\"",
-                TfaColumnProvider.ComposeCellValue("TOTP, Security Key", false)
+            Assert("dir value + not stored + dataAvailable -> \"[Inactive] ...\"",
+                TfaColumnProvider.ComposeCellValue("TOTP, Security Key", false, true)
                     == "[Inactive] TOTP, Security Key");
-            // 3 + 5: no directory match + stored OTP -> "[Active]" (consistent bracket form).
-            Assert("no dir + stored -> \"[Active]\"",
-                TfaColumnProvider.ComposeCellValue(string.Empty, true) == "[Active]");
-            // 4 + 5: neither -> empty.
-            Assert("no dir + not stored -> empty",
-                TfaColumnProvider.ComposeCellValue(string.Empty, false) == string.Empty);
-            Assert("null dir + stored -> \"[Active]\"",
-                TfaColumnProvider.ComposeCellValue(null, true) == "[Active]");
+            // 3 + 5: no directory match + stored OTP -> "[Active]" (consistent bracket form, flag
+            // irrelevant when stored).
+            Assert("no dir + stored + dataAvailable -> \"[Active]\"",
+                TfaColumnProvider.ComposeCellValue(string.Empty, true, true) == "[Active]");
+            Assert("no dir + stored + !dataAvailable -> \"[Active]\"",
+                TfaColumnProvider.ComposeCellValue(string.Empty, true, false) == "[Active]");
+            // New (F-Q case a): directory consulted, no hit, no stored OTP -> "[No Data]".
+            Assert("no dir + not stored + dataAvailable -> \"[No Data]\"",
+                TfaColumnProvider.ComposeCellValue(string.Empty, false, true) == "[No Data]");
+            // 4 + 5: neither, and directory not consultable (case b/c) -> empty.
+            Assert("no dir + not stored + !dataAvailable -> empty",
+                TfaColumnProvider.ComposeCellValue(string.Empty, false, false) == string.Empty);
+            Assert("null dir + not stored + !dataAvailable -> empty",
+                TfaColumnProvider.ComposeCellValue(null, false, false) == string.Empty);
+            // null directoryValue treated like empty.
+            Assert("null dir + not stored + dataAvailable -> \"[No Data]\"",
+                TfaColumnProvider.ComposeCellValue(null, false, true) == "[No Data]");
 
             // HasStoredOtp field-name scan -----------------------------------------------------
             Assert("no fields -> not stored",
