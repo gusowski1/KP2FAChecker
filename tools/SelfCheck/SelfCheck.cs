@@ -9,8 +9,6 @@ using KP2FAChecker.Data;
 using KP2FAChecker.UI;
 using KPPasskeyChecker.SelfCheck;
 using KeeRadar.Shared.Pgp;
-// TDD (ROT): DirectoryTrustAnchor does not yet exist; this using will cause a compile error
-// until the coder creates KPPasskeyChecker/src/Shared/Pgp/DirectoryTrustAnchor.cs.
 
 namespace KP2FAChecker.SelfCheck
 {
@@ -230,9 +228,7 @@ namespace KP2FAChecker.SelfCheck
         }
 
         // --- DirectoryTrustAnchor fingerprint assertion (shared) --------------------------------
-        // TDD (ROT): delegates to SharedChecks which references the canonical
-        // KeeRadar.Shared.Pgp.DirectoryTrustAnchor. This causes a compile error until the coder
-        // creates KPPasskeyChecker/src/Shared/Pgp/DirectoryTrustAnchor.cs.
+        // Delegates to SharedChecks which references the canonical KeeRadar.Shared.Pgp.DirectoryTrustAnchor.
         private static void CheckDirectoryTrustAnchorFingerprint()
         {
             SharedChecks.CheckDirectoryTrustAnchorFingerprint(Section, Assert);
@@ -244,8 +240,6 @@ namespace KP2FAChecker.SelfCheck
         // canonical pinned DirectoryTrustAnchor key (not the plugin-local TfaTrustAnchor).
         // No network access: the fixture is read from disk next to the harness .exe.
         // A second pass uses a deliberately corrupted key to prove a wrong key fails closed.
-        //
-        // TDD (ROT): DirectoryTrustAnchor.CreateVerifier() does not yet exist; compile error expected.
         private static void CheckPgpPath()
         {
             Section("PGP signature path");
@@ -270,7 +264,6 @@ namespace KP2FAChecker.SelfCheck
 
         // Builds an RSA public key from the pinned CERT RDATA with a single modulus byte flipped,
         // so it parses cleanly but can never match the real signature (fail-closed wrong-key case).
-        // TDD (ROT): DirectoryTrustAnchor.CertRecordHex does not yet exist; compile error expected.
         private static OpenPgpRsaPublicKey CorruptedKey()
         {
             byte[] rdata = SharedChecks.HexToBytes(DirectoryTrustAnchor.CertRecordHex);

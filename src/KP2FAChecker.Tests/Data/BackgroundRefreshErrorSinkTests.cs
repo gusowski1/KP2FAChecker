@@ -6,7 +6,7 @@ using Xunit;
 namespace KP2FAChecker.Tests.Data
 {
     /// <summary>
-    /// TDD (ROT) — Architecture-Assessment 2026-07-02, Achse 4 / Rangliste #2 ("Fehler-Senke
+    /// Architecture-Assessment 2026-07-02, Achse 4 / Rangliste #2 ("Fehler-Senke
     /// fuer fire-and-forget-Tasks"), mirrored from KPPasskeyChecker.Tests for
     /// <see cref="TfaDirectoryService"/>. <see cref="TfaDirectoryService.Start"/> and
     /// <see cref="TfaDirectoryService.ScheduleTimer"/> currently kick off
@@ -25,9 +25,8 @@ namespace KP2FAChecker.Tests.Data
     /// fire-and-forget <see cref="Func{Task}"/> and writes any escaping exception into an
     /// observable slot instead of leaving it unobserved.
     ///
-    /// This type (<c>BackgroundRefreshErrorSink</c>) does not exist yet — the test fails to
-    /// compile until the coder introduces it and wires <c>TfaDirectoryService.Start</c> /
-    /// <c>ScheduleTimer</c> through it (GREEN step). ROT is the intended state right now.
+    /// This type (<c>BackgroundRefreshErrorSink</c>) is wired through <c>TfaDirectoryService.Start</c>
+    /// / <c>ScheduleTimer</c>.
     /// </summary>
     public class BackgroundRefreshErrorSinkTests
     {
