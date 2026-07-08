@@ -14,17 +14,17 @@ using static ArchUnitNET.Fluent.ArchRuleDefinition;
 namespace KP2FAChecker.Tests.Architecture
 {
     /// <summary>
-    /// Architecture conformance guard for KP2FAChecker (Story F-N).
+    /// Architecture conformance guard for KP2FAChecker.
     ///
     /// Two rules:
     ///   1. Needs-Tests-Guard: every production, non-exempt class in KP2FAChecker.* must have a
     ///      corresponding &lt;Class&gt;Tests class in this test assembly. Unlike the KPPasskeyChecker
-    ///      mirror (P-N), the guard scope here is deliberately NARROWED to KP2FAChecker.* only —
+    ///      mirror, the guard scope here is deliberately NARROWED to KP2FAChecker.* only —
     ///      KeeRadar.Shared.* is a verbatim copy from KPPasskeyChecker (the canonical source) and is
     ///      already tested exhaustively in KPPasskeyChecker.Tests; testing it again here would be a
-    ///      pointless duplicate of a synchronized copy (F-N decision 2).
-    ///   2. Layering hardening: KeeRadar.Shared.* must never depend on KP2FAChecker.* (F-N decision 4
-    ///      / Scenario 10) — same direction as the KPPasskeyChecker mirror.
+    ///      pointless duplicate of a synchronized copy.
+    ///   2. Layering hardening: KeeRadar.Shared.* must never depend on KP2FAChecker.* — same
+    ///      direction as the KPPasskeyChecker mirror.
     /// </summary>
     public class ArchitectureGuidelinesTests
     {
@@ -40,12 +40,11 @@ namespace KP2FAChecker.Tests.Architecture
             new ArchLoader().LoadAssemblies(ProductionAssembly).Build();
 
         /// <summary>
-        /// Scenario 3/4/5: every production, non-exempt class in KP2FAChecker.* must have a
+        /// Every production, non-exempt class in KP2FAChecker.* must have a
         /// corresponding &lt;Class&gt;Tests class in this test assembly. Uses reflection (full
         /// System.Type surface) rather than the ArchUnit domain model so that exemptions can reason
         /// about base types (WinForms), enums, delegates, etc. KeeRadar.Shared.* is intentionally
-        /// OUT of scope here (F-N decision 2 — see class remarks and Scenario 3 "no error for a new
-        /// Shared class").
+        /// OUT of scope here (see class remarks and Scenario 3 "no error for a new Shared class").
         /// </summary>
         [Fact]
         public void Every_production_class_has_a_corresponding_test_class()
@@ -57,7 +56,7 @@ namespace KP2FAChecker.Tests.Architecture
                 .Where(t => t.IsClass && !t.IsNested)
                 .Where(IsInScope)
                 .Where(t => !TestCoverageExemptions.IsExempt(t))
-                .Where(t => !TestCoverageExemptions.IsGrandfathered(t)) // pre-0.5.0 debt (backlog F-O)
+                .Where(t => !TestCoverageExemptions.IsGrandfathered(t)) // pre-0.5.0 debt (tracked as technical debt)
                 .Where(t => !testTypeNames.Contains(t.Name + "Tests"))
                 .Select(t => t.FullName)
                 .OrderBy(n => n, StringComparer.Ordinal)
@@ -70,8 +69,8 @@ namespace KP2FAChecker.Tests.Architecture
         }
 
         /// <summary>
-        /// Scenario 10: KeeRadar.Shared.* must never depend on KP2FAChecker.* — layering hardening
-        /// enforced at test time.
+        /// KeeRadar.Shared.* must never depend on KP2FAChecker.* — layering hardening enforced at
+        /// test time.
         /// </summary>
         [Fact]
         public void Shared_must_not_depend_on_plugin_code()
@@ -89,7 +88,7 @@ namespace KP2FAChecker.Tests.Architecture
         // Guard scope is deliberately narrower than the KPPasskeyChecker mirror: only
         // KP2FAChecker.* needs a corresponding <Class>Tests class here. KeeRadar.Shared.* is
         // excluded entirely (not merely exempted per-type) — see TestCoverageExemptions for the
-        // visible, reported justification (F-N decision 2 / Scenario 9).
+        // visible, reported justification.
         private static bool IsInScope(Type t)
         {
             string ns = t.Namespace ?? string.Empty;

@@ -4,7 +4,7 @@ using KP2FAChecker.UI;
 namespace KP2FAChecker.Tests.Architecture.Fixtures
 {
     /// <summary>
-    /// RED-NACHWEIS-FIXTURE (Story F-S, Guard 1: Data.* &#8869; UI).
+    /// RED-NACHWEIS-FIXTURE (Guard 1: Data.* &#8869; UI).
     ///
     /// Diese Klasse existiert AUSSCHLIESSLICH als Testfixture fuer
     /// <see cref="ArchitectureHardeningGuidelinesTests.Guard1_layering_test_catches_Data_to_UI_violation"/>.
@@ -16,7 +16,7 @@ namespace KP2FAChecker.Tests.Architecture.Fixtures
     /// (System.Windows.Forms) UND TfaColumnProvider (KP2FAChecker.UI.*).
     ///
     /// WICHTIG fuer den coder (GREEN-Schritt) — siehe das strukturell identische Pendant in
-    /// KPPasskeyChecker (Story P-S) fuer die vollstaendige Begruendung: der Guard muss die
+    /// KPPasskeyChecker fuer die vollstaendige Begruendung: der Guard muss die
     /// ArchUnitNET-Architecture zusaetzlich zur ProductionAssembly auch aus der Testassembly
     /// laden (new ArchLoader().LoadAssemblies(ProductionAssembly, TestAssembly).Build() mit
     /// TestAssembly = typeof(ArchitectureHardeningGuidelinesTests).Assembly), NUR fuer die
@@ -30,7 +30,7 @@ namespace KP2FAChecker.Tests.Architecture.Fixtures
     public static class DataLayerUiLeakFixtureMarker
     {
         public const string Purpose =
-            "TDD ROT-Nachweis fuer F-S Guard 1 (Data.* darf nicht von UI/WinForms abhaengen).";
+            "TDD ROT-Nachweis fuer Guard 1 (Data.* darf nicht von UI/WinForms abhaengen).";
     }
 }
 

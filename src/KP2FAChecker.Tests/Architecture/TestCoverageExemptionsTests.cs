@@ -10,7 +10,7 @@ namespace KP2FAChecker.Tests.Architecture
     /// Scenario 9 + technical-debt visibility: exemptions and the grandfathered baseline must be
     /// visible (reported in test output with their reason) and must not go stale. The baseline is
     /// a ratchet — a grandfathered class that gains a test must leave the baseline. Also reports
-    /// the F-N-specific, namespace-wide KeeRadar.Shared.* exemption (see
+    /// the namespace-wide KeeRadar.Shared.* exemption (see
     /// <see cref="TestCoverageExemptions.SharedNamespaceExemption"/>).
     /// </summary>
     public class TestCoverageExemptionsTests
@@ -35,7 +35,7 @@ namespace KP2FAChecker.Tests.Architecture
         {
             var allTypeFullNames = LoadedTypeFullNames();
 
-            _output.WriteLine("Namespace-wide exemption (F-N decision 2, permanent, with reason):");
+            _output.WriteLine("Namespace-wide exemption (permanent, with reason):");
             _output.WriteLine(
                 "  - " + TestCoverageExemptions.SharedNamespaceExemption.NamespacePattern + " : "
                     + TestCoverageExemptions.SharedNamespaceExemption.Reason);
@@ -79,7 +79,7 @@ namespace KP2FAChecker.Tests.Architecture
 
             _output.WriteLine(
                 "Grandfathered pre-0.5.0 KP2FAChecker.* classes without tests (technical debt; full "
-                + "coverage tracked in backlog Story F-O):");
+                + "coverage tracked as a backlog item):");
             foreach (var fullName in TestCoverageExemptions.Grandfathered)
             {
                 _output.WriteLine("  - " + fullName);

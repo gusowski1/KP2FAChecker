@@ -3,8 +3,8 @@ using KeeRadar.Shared.Pgp;
 namespace KP2FAChecker.Tests.Architecture.Fixtures
 {
     /// <summary>
-    /// RED-NACHWEIS-FIXTURE (Story F-S-Folge/N1, Guard 4: UI &#8869; rohe PGP-Interna). Structural
-    /// mirror of KPPasskeyChecker's UiPgpLeakFixture, namespace mapped to KP2FAChecker.UI.
+    /// RED-NACHWEIS-FIXTURE (Guard 4: UI &#8869; rohe PGP-Interna). Structural mirror of
+    /// KPPasskeyChecker's UiPgpLeakFixture, namespace mapped to KP2FAChecker.UI.
     ///
     /// Diese Klasse liegt AUSSCHLIESSLICH im Testprojekt fuer
     /// <see cref="ArchitectureHardeningGuidelinesTests.Guard4_ui_pgp_isolation_test_catches_ui_to_raw_pgp_violation"/>

@@ -3,7 +3,7 @@ using System.Threading.Tasks;
 namespace KP2FAChecker.Tests.Architecture.Fixtures
 {
     /// <summary>
-    /// RED-NACHWEIS-FIXTURE (Story F-S, Guard 2: Nicht-Handler-<c>async void</c> verbieten).
+    /// RED-NACHWEIS-FIXTURE (Guard 2: Nicht-Handler-<c>async void</c> verbieten).
     ///
     /// Diese Klasse liegt AUSSCHLIESSLICH im Testprojekt fuer
     /// <see cref="ArchitectureHardeningGuidelinesTests.Guard2_async_void_test_catches_non_handler_violation"/>
@@ -14,8 +14,8 @@ namespace KP2FAChecker.Tests.Architecture.Fixtures
     /// "(object sender, EventArgs e)" fehlt hier absichtlich).
     ///
     /// WICHTIG fuer den coder (GREEN-Schritt): identisches Muster wie das KPPasskeyChecker-
-    /// Pendant (Story P-S) — der Reflection-Scan muss zusaetzlich die Testassembly durchsuchen,
-    /// damit diese Fixture erfasst wird.
+    /// Pendant — der Reflection-Scan muss zusaetzlich die Testassembly durchsuchen, damit diese
+    /// Fixture erfasst wird.
     /// </summary>
     internal sealed class RogueFireAndForgetType
     {

@@ -12,10 +12,10 @@ namespace KP2FAChecker.Tests.UI
     /// Tests for the entry-list cell formatting (logic changed in v0.5.0 — the "[Active]" bracket
     /// form is now used consistently whether or not the domain is in the directory).
     ///
-    /// Full public-(logic-)surface coverage per the F-O DoD addendum (CLAUDE.local.md,
-    /// "Definition of Done — Zusatz", mirrors P-O): ComposeCellValue, FormatEntry, HasStoredOtp
-    /// and SupportsCellAction are the logic-bearing members of TfaColumnProvider; all are covered
-    /// here. ComposeCellValue/FormatEntry/HasStoredOtp are ported 1:1 from
+    /// Full public-(logic-)surface coverage per the project's test-coverage Definition of Done
+    /// (mirrors the equivalent KPPasskeyChecker addendum): ComposeCellValue, FormatEntry,
+    /// HasStoredOtp and SupportsCellAction are the logic-bearing members of TfaColumnProvider;
+    /// all are covered here. ComposeCellValue/FormatEntry/HasStoredOtp are ported 1:1 from
     /// tools\SelfCheck\SelfCheck.cs (CheckFormatEntry / CheckStoredOtpState).
     /// </summary>
     public class TfaColumnProviderTests
@@ -42,11 +42,11 @@ namespace KP2FAChecker.Tests.UI
         }
 
         // directoryHasData = the directory was consultable for this entry and simply had no match
-        // (story F-Q, case (a)). When hasStoredOtp is true the flag is irrelevant (stored always wins
-        // -> "[Active]"). When directoryValue is non-empty the flag is likewise irrelevant (a
-        // directory hit always wins). Only the fully-blank + not-stored combination distinguishes
-        // "[No Data]" (case a: directory consulted, no hit) from "" (case b/c: not consultable / no
-        // URL). null directoryValue is treated the same as empty, consistent with existing behaviour.
+        // (case (a)). When hasStoredOtp is true the flag is irrelevant (stored always wins ->
+        // "[Active]"). When directoryValue is non-empty the flag is likewise irrelevant (a directory
+        // hit always wins). Only the fully-blank + not-stored combination distinguishes "[No Data]"
+        // (case a: directory consulted, no hit) from "" (case b/c: not consultable / no URL). null
+        // directoryValue is treated the same as empty, consistent with existing behaviour.
         [Theory]
         [InlineData("TOTP, Security Key", true, true, "[Active] TOTP, Security Key")]
         [InlineData("TOTP, Security Key", false, true, "[Inactive] TOTP, Security Key")]

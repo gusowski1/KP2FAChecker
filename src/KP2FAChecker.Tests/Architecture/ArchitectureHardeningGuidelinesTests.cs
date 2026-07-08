@@ -13,20 +13,16 @@ using static ArchUnitNET.Fluent.ArchRuleDefinition;
 namespace KP2FAChecker.Tests.Architecture
 {
     /// <summary>
-    /// TDD (ROT — QA-Gate step 1, Story F-S, "Haertung der ArchUnit-Guards"). Structural mirror of
-    /// KPPasskeyChecker's Story P-S (docs\archunit-rules-assessment_2026-07-03.md Section 4 in the
-    /// sibling repo / CLAUDE.local.md Story F-S here), namespaces mapped to `KP2FAChecker.*`. These
-    /// tests define the three additive guards BEFORE the coder implements the guard/helper logic.
-    /// They are currently RED by construction:
-    ///
-    ///   - <see cref="ArchitectureHardeningGuidelines"/> (the production-side guard helper class
-    ///     this file expects) does not exist yet -&gt; this file fails to COMPILE until the coder
-    ///     introduces it. That is the intended state right now.
+    /// These tests define four additive architecture-hardening guards (layering, non-handler
+    /// async void, naming conventions, UI/PGP isolation) together with
+    /// <see cref="ArchitectureHardeningGuidelines"/> (the production-side guard helper class this
+    /// file consumes). Structural mirror of KPPasskeyChecker's equivalent test file, namespaces
+    /// mapped to `KP2FAChecker.*`.
     ///
     /// API note (verified against the REAL installed TngTech.ArchUnitNET 0.13.3 /
     /// TngTech.ArchUnitNET.xUnit 0.13.3 assemblies via a throwaway reflection probe, not against
     /// docs\archunitnet-reference.md alone, which does not enumerate every exception type — same
-    /// verification done for the KPPasskeyChecker/P-S mirror):
+    /// verification done for the KPPasskeyChecker mirror):
     ///   - `IArchRule.Check(Architecture)` throws <see cref="ArchUnitNET.xUnit.FailedArchRuleException"/>
     ///     on violation (assembly `ArchUnitNET.xUnit`) — there is NO
     ///     `ArchUnitNET.Fluent.Exceptions.ArchitectureViolationException` in this package version.
@@ -39,8 +35,8 @@ namespace KP2FAChecker.Tests.Architecture
     /// IMPORTANT — internal consistency of the two Architecture-derived scenarios per Fluent guard
     /// (Guard 1 / Guard 3a): a SINGLE `IArchRule` evaluated against a SINGLE `Architecture` cannot
     /// simultaneously be "green against real code" and "throws against the fixture". This file
-    /// therefore requires the coder to build TWO Architecture instances (identical pattern to the
-    /// KPPasskeyChecker/P-S mirror):
+    /// therefore requires TWO Architecture instances (identical pattern to the KPPasskeyChecker
+    /// mirror):
     ///   - `ArchitectureHardeningGuidelines.ProductionOnlyArchitecture` — loaded from ONLY the
     ///     production assembly (typeof(KP2FAChecker.KP2FACheckerExt).Assembly). Used for the
     ///     "green against real code" assertions (Szenarien 1, 6).
@@ -51,25 +47,24 @@ namespace KP2FAChecker.Tests.Architecture
     /// IArchRule instances in both cases — only the Architecture passed to `.Check(...)` differs.
     ///
     /// Guard 2 (async void) and Guard 3b (Form suffix) do NOT have this problem — see the
-    /// KPPasskeyChecker/P-S mirror's class remarks for the full reasoning (list-returning scans
+    /// KPPasskeyChecker mirror's class remarks for the full reasoning (list-returning scans
     /// naturally satisfy both green-real-code and catches-fixture assertions from one pass).
     ///
-    /// Namespace-scope note (F-N decision 2, carried over here): `KeeRadar.Shared.*` is entirely
+    /// Namespace-scope note (carried over from KPPasskeyChecker): `KeeRadar.Shared.*` is entirely
     /// out of scope for ALL THREE guards in this repo — Guard 1's namespace filter targets only
     /// `^KP2FAChecker\.Data`, never touching `KeeRadar.Shared.*` (which is owned/tested exclusively
-    /// in KPPasskeyChecker.Tests, see F-N). This differs slightly in wording from the
-    /// KPPasskeyChecker/P-S mirror (which carves out a specific `KeeRadar.Shared.KeePassUi`
-    /// exception within a broader Shared-inclusive Architecture) — here the ENTIRE Shared
-    /// namespace is simply never a Guard-1 target, which is the stronger and simpler guarantee.
+    /// in KPPasskeyChecker.Tests). This differs slightly in wording from the KPPasskeyChecker
+    /// mirror (which carves out a specific `KeeRadar.Shared.KeePassUi` exception within a broader
+    /// Shared-inclusive Architecture) — here the ENTIRE Shared namespace is simply never a Guard-1
+    /// target, which is the stronger and simpler guarantee.
     ///
-    /// What the coder must build (GREEN step) — see also the XML doc on each fixture in
-    /// Architecture\Fixtures\*.cs for the exact expectations:
+    /// Guard/helper surface — see also the XML doc on each fixture in Architecture\Fixtures\*.cs
+    /// for the exact expectations:
     ///
     /// 1. A production-side helper class `ArchitectureHardeningGuidelines` (this test file's
-    ///    `using` surface expects it to expose the below static members). Suggested location: a
-    ///    new file `Architecture\ArchitectureHardeningGuidelines.cs` alongside the existing
-    ///    `ArchitectureGuidelines.cs` (NOT editing that pre-existing file — keep the F-N guard
-    ///    untouched, additive only, per Immutable-Core).
+    ///    `using` surface expects it to expose the below static members). Location: a dedicated
+    ///    file `Architecture\ArchitectureHardeningGuidelines.cs` alongside the pre-existing
+    ///    `ArchitectureGuidelines.cs` (kept untouched, additive only, per Immutable-Core).
     ///
     /// 2. Guard 1 (Layering Data.* &#8869; UI) — ArchUnitNET-Fluent:
     ///    <code>
@@ -128,13 +123,12 @@ namespace KP2FAChecker.Tests.Architecture
     ///    Must keep `TfaSettingsForm` and `KeeRadar.Shared.KeePassUi.EntryDetailForm` green.
     ///    Must catch `Fixtures.RogueDialogWithoutFormSuffix`.
     ///    Must NOT flag `TfaColumnProvider` / `PluginIcon` (neither derives from Form — same
-    ///    basistyp-based rationale as the KPPasskeyChecker/P-S mirror's
+    ///    base-type-based rationale as the KPPasskeyChecker mirror's
     ///    PasskeyColumnProvider/PluginIcon/PasskeyDetailModelBuilder exclusion).
     ///
-    /// Expected minimal static surface on the coder's `ArchitectureHardeningGuidelines` helper
-    /// (SUGGESTION to keep this test file stable across the ROT-&gt;GREEN transition; the coder is
-    /// free to name things differently as long as this test file's `using`s keep resolving — if
-    /// renamed, update this test file in lockstep, per the "touch it -&gt; test it" ratchet):
+    /// Minimal static surface on `ArchitectureHardeningGuidelines` that this test file's `using`s
+    /// rely on (if renamed, update this test file in lockstep, per the "touch it -&gt; test it"
+    /// ratchet):
     ///   - `ArchUnitNET.Domain.Architecture ArchitectureHardeningGuidelines.ProductionOnlyArchitecture`
     ///     (production assembly ONLY, built once, static readonly)
     ///   - `ArchUnitNET.Domain.Architecture ArchitectureHardeningGuidelines.ProductionAndTestArchitecture`
@@ -190,7 +184,7 @@ namespace KP2FAChecker.Tests.Architecture
 
         /// <summary>
         /// Szenario 3: KeeRadar.Shared.* (the entire namespace, including KeePassUi) is NOT in the
-        /// Guard-1 scope at all — the rule only targets KP2FAChecker.Data.*, mirroring the F-N
+        /// Guard-1 scope at all — the rule only targets KP2FAChecker.Data.*, mirroring the
         /// decision that the whole Shared namespace is owned/tested exclusively in
         /// KPPasskeyChecker.Tests. Asserted directly against the exposed `DataLayerNamespaceFilter`
         /// regex (no need to run the throwing rule for this check) so a future accidental
@@ -312,8 +306,8 @@ namespace KP2FAChecker.Tests.Architecture
         /// <summary>
         /// Szenario 9: non-Form .UI.* classes (TfaColumnProvider / PluginIcon) must NEVER be
         /// flagged by the Form-suffix guard — it checks the base type
-        /// (System.Windows.Forms.Form), not the namespace. Mirrors the RF1(a) verdict in the
-        /// KPPasskeyChecker assessment applied to this repo's equivalent non-Form UI classes.
+        /// (System.Windows.Forms.Form), not the namespace. Mirrors the same base-type-based
+        /// rationale applied in the KPPasskeyChecker mirror to its equivalent non-Form UI classes.
         /// </summary>
         [Fact]
         public void Guard3b_form_suffix_rule_does_not_flag_non_Form_UI_classes()
@@ -339,24 +333,19 @@ namespace KP2FAChecker.Tests.Architecture
         // ---- Guard 4 (N1): UI must not depend on raw PGP internals ----------------------------
 
         /// <summary>
-        /// TDD (ROT — QA-Gate step 1, fourth hardening guard N1, additive to Story F-S).
-        /// Structural mirror of KPPasskeyChecker's Guard 4 (P-S mirror, see
-        /// ..\KPPasskeyChecker\docs\archunit-rules-assessment_2026-07-03.md Section 5.2),
-        /// namespaces mapped to KP2FAChecker.*. This test references the NOT-YET-EXISTING
-        /// <c>ArchitectureHardeningGuidelines.UiMustNotDependOnRawPgpRule</c> member -&gt; this file
-        /// fails to COMPILE (CS0117/CS0103) until the coder introduces it. That is the intended
-        /// state right now.
+        /// Fourth hardening guard: <c>ArchitectureHardeningGuidelines.UiMustNotDependOnRawPgpRule</c>.
+        /// Structural mirror of KPPasskeyChecker's Guard 4, namespaces mapped to KP2FAChecker.*.
         ///
         /// Green-today assertion: real production code has NO UI type (neither
         /// KeeRadar.Shared.KeePassUi.* nor KP2FAChecker.UI.*) depending on any type in
-        /// KeeRadar.Shared.Pgp except the result DTO PgpVerificationResult (verified in the
-        /// KPPasskeyChecker assessment: the only real PGP consumer is a .Data-layer API client;
-        /// same layering applies here to KP2FAChecker.Data.TfaApiClient). Must therefore run clean
-        /// against ProductionOnlyArchitecture (fixtures excluded by construction, see class remarks
-        /// on the two-Architecture split used already by Guard 1 and Guard 3a).
+        /// KeeRadar.Shared.Pgp except the result DTO PgpVerificationResult (the only real PGP
+        /// consumer is a .Data-layer API client; same layering applies here to
+        /// KP2FAChecker.Data.TfaApiClient). Must therefore run clean against
+        /// ProductionOnlyArchitecture (fixtures excluded by construction, see class remarks on the
+        /// two-Architecture split used already by Guard 1 and Guard 3a).
         ///
-        /// Expected rule shape for the coder's GREEN step (ArchUnitNET-Fluent,
-        /// <c>DoNotHaveName</c> verified present in the installed 0.13.3 assembly):
+        /// Rule shape (ArchUnitNET-Fluent, <c>DoNotHaveName</c> verified present in the installed
+        /// 0.13.3 assembly):
         /// <code>
         /// IArchRule UiMustNotDependOnRawPgpRule =
         ///     Types().That()
@@ -368,7 +357,7 @@ namespace KP2FAChecker.Tests.Architecture
         ///         .Because("UI consumes only the PgpVerificationResult DTO, never the crypto internals.");
         /// </code>
         /// Both UI layers are in scope simultaneously (Shared-KeePassUi AND plugin-.UI) —
-        /// identical scope-fix rationale as the KPPasskeyChecker/P-S mirror. <c>PgpVerificationResult</c>
+        /// identical scope-fix rationale as the KPPasskeyChecker mirror. <c>PgpVerificationResult</c>
         /// (the result DTO) is the sole exemption.
         /// </summary>
         [Fact]

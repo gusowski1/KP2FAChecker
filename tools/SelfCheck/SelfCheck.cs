@@ -138,7 +138,7 @@ namespace KP2FAChecker.SelfCheck
             Assert("no methods -> empty string", TfaColumnProvider.FormatEntry(blank) == string.Empty);
         }
 
-        // --- stored-OTP state (story F-H) ------------------------------------------------------
+        // --- stored-OTP state -------------------------------------------------------------------
         // Exercises the production HasStoredOtp field-name scan and the ComposeCellValue overlay
         // covering all seven story scenarios. Touching TfaColumnProvider JIT-loads KeePass, which
         // run-selfcheck.ps1 stages next to the harness .exe for this purpose.
@@ -146,8 +146,8 @@ namespace KP2FAChecker.SelfCheck
         {
             Section("stored-OTP state (column overlay)");
 
-            // ComposeCellValue truth table (story F-Q: 3rd bool = directoryHasData, i.e. the
-            // directory was consultable for this entry and simply had no match) --------------------
+            // ComposeCellValue truth table (3rd bool = directoryHasData, i.e. the directory was
+            // consultable for this entry and simply had no match) ---------------------------------
             // 2: directory match + stored OTP -> "[Active] <value>" (one prefix only).
             Assert("dir value + stored + dataAvailable -> \"[Active] ...\"",
                 TfaColumnProvider.ComposeCellValue("TOTP, Security Key", true, true)
@@ -162,7 +162,7 @@ namespace KP2FAChecker.SelfCheck
                 TfaColumnProvider.ComposeCellValue(string.Empty, true, true) == "[Active]");
             Assert("no dir + stored + !dataAvailable -> \"[Active]\"",
                 TfaColumnProvider.ComposeCellValue(string.Empty, true, false) == "[Active]");
-            // New (F-Q case a): directory consulted, no hit, no stored OTP -> "[No Data]".
+            // Directory consulted, no hit, no stored OTP -> "[No Data]" (case a).
             Assert("no dir + not stored + dataAvailable -> \"[No Data]\"",
                 TfaColumnProvider.ComposeCellValue(string.Empty, false, true) == "[No Data]");
             // 4 + 5: neither, and directory not consultable (case b/c) -> empty.
