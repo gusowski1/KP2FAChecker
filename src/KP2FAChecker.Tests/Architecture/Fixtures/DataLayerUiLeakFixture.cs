@@ -52,6 +52,11 @@ namespace KP2FAChecker.Data
         }
 
         // Verletzung B: direkte Abhaengigkeit von KP2FAChecker.UI.*.
+        // CS0649 ist absichtlich unterdrueckt: der Guard prueft den DEKLARIERTEN TYP des Feldes
+        // (die Typ-Abhaengigkeit), nicht seinen Laufzeitwert -- das Feld bleibt daher bewusst
+        // unzugewiesen.
+#pragma warning disable CS0649
         public TfaColumnProvider RogueUiReference;
+#pragma warning restore CS0649
     }
 }
