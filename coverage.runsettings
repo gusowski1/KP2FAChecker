@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  Coverlet coverage-collector configuration (report-only phase — see the KP2FAChecker.Tests
+  Coverage-Gate story). Kept in sync with the documented exemptions in
+  src\KP2FAChecker.Tests\Architecture\TestCoverageExemptions.cs by
+  src\KP2FAChecker.Tests\Architecture\CoverageExemptionSyncTests.cs — do not edit the
+  exclude filter list below without also updating TestCoverageExemptions.Entries (or vice
+  versa). Note for editors: the sync test locates this element via a raw-text regex, not an
+  XML parser, so this comment intentionally avoids spelling out the element's own tag name.
+-->
+<RunSettings>
+  <DataCollectionRunSettings>
+    <DataCollectors>
+      <DataCollector friendlyName="XPlat code coverage">
+        <Configuration>
+          <Format>cobertura</Format>
+          <Include>[KP2FAChecker]*</Include>
+          <Exclude>[KP2FAChecker]KP2FAChecker.UI.PluginIcon,[KP2FAChecker]KP2FAChecker.Data.TfaApiClient,[KP2FAChecker]KP2FAChecker.Data.TfaDirectoryService,[KP2FAChecker]KeeRadar.Shared.*,[KeePass]*,[xunit*]*</Exclude>
+          <IncludeTestAssembly>false</IncludeTestAssembly>
+        </Configuration>
+      </DataCollector>
+    </DataCollectors>
+  </DataCollectionRunSettings>
+</RunSettings>
