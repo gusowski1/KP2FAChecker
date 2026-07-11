@@ -7,6 +7,13 @@
   exclude filter list below without also updating TestCoverageExemptions.Entries (or vice
   versa). Note for editors: the sync test locates this element via a raw-text regex, not an
   XML parser, so this comment intentionally avoids spelling out the element's own tag name.
+
+  Two entries below (KP2FACheckerExt, TfaSettingsForm) are NOT individually documented
+  TestCoverageExemptions.Entries items — they are structural excludes, allowed by the sync test
+  because the named type is itself structurally exempt from the needs-tests guard (Ext-suffix /
+  Form-derivation, see TestCoverageExemptions.IsEntrypointExt / IsWinFormsFormDerivation): the
+  KeePass plugin entry point and the WinForms settings dialog carry no unit-testable logic of
+  their own, so a per-class coverage threshold would only ever measure UI/host-wiring noise.
 -->
 <RunSettings>
   <DataCollectionRunSettings>
@@ -15,7 +22,7 @@
         <Configuration>
           <Format>cobertura</Format>
           <Include>[KP2FAChecker]*</Include>
-          <Exclude>[KP2FAChecker]KP2FAChecker.UI.PluginIcon,[KP2FAChecker]KP2FAChecker.Data.TfaApiClient,[KP2FAChecker]KP2FAChecker.Data.TfaDirectoryService,[KP2FAChecker]KeeRadar.Shared.*,[KeePass]*,[xunit*]*</Exclude>
+          <Exclude>[KP2FAChecker]KP2FAChecker.UI.PluginIcon,[KP2FAChecker]KP2FAChecker.Data.TfaApiClient,[KP2FAChecker]KP2FAChecker.Data.TfaDirectoryService,[KP2FAChecker]KP2FAChecker.KP2FACheckerExt,[KP2FAChecker]KP2FAChecker.Settings.TfaSettingsForm,[KP2FAChecker]KeeRadar.Shared.*,[KeePass]*,[xunit*]*</Exclude>
           <IncludeTestAssembly>false</IncludeTestAssembly>
         </Configuration>
       </DataCollector>

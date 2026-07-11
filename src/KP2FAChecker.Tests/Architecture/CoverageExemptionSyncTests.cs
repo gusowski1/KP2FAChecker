@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Text.RegularExpressions;
 using Xunit;
 using Xunit.Abstractions;
@@ -20,17 +21,26 @@ namespace KP2FAChecker.Tests.Architecture
     ///
     /// Direction B: every exclude pattern that targets a specific type in the plugin assembly
     /// must correspond to a documented <see cref="TestCoverageExemptions.Entries"/> item — no
-    /// silent additional exclusions. Two structural patterns are whitelisted and are never
-    /// subject to Direction B: (1) foreign-assembly patterns (e.g. "[KeePass]*", "[xunit*]*"), and
-    /// (2) the namespace-wildcard exclude for the whole <c>KeeRadar.Shared.*</c> tree, bound to
+    /// silent additional exclusions. Structural patterns are whitelisted and are never subject to
+    /// Direction B: (1) foreign-assembly patterns (e.g. "[KeePass]*", "[xunit*]*"); (2) the
+    /// namespace-wildcard exclude for the whole <c>KeeRadar.Shared.*</c> tree, bound to
     /// <see cref="TestCoverageExemptions.SharedNamespaceExemption"/> rather than a hardcoded
     /// literal — Shared is tested exclusively in KPPasskeyChecker.Tests (see that constant's
     /// reasoning) and is therefore never an individually documented Entries item here, yet it is
-    /// legitimately excluded from coverage collection in this repository's runsettings.
+    /// legitimately excluded from coverage collection in this repository's runsettings; and (3) a
+    /// pattern whose named type resolves in the production assembly and is itself structurally
+    /// exempt from the needs-tests guard via the Ext-suffix or Form-derivation rule (see
+    /// <see cref="TestCoverageExemptions.IsEntrypointExt"/> /
+    /// <see cref="TestCoverageExemptions.IsWinFormsFormDerivation"/>) — the coverage exclude is
+    /// then justified by the SAME structural rule the needs-tests guard already enforces, rather
+    /// than a second, hardcoded per-class list (e.g. KP2FACheckerExt, TfaSettingsForm).
     /// </summary>
     public class CoverageExemptionSyncTests
     {
         private const string PluginAssemblyName = "KP2FAChecker";
+
+        private static readonly Assembly ProductionAssembly =
+            typeof(KP2FAChecker.KP2FACheckerExt).Assembly;
 
         private static readonly Regex ExcludeElementPattern =
             new Regex("<Exclude>(.*?)</Exclude>", RegexOptions.Singleline);
@@ -98,13 +108,15 @@ namespace KP2FAChecker.Tests.Architecture
             var undocumented = excludePatterns
                 .Where(IsSubjectToDirectionB)
                 .Where(p => !documented.Contains(p))
+                .Where(p => !IsStructurallyExemptPattern(p))
                 .ToList();
 
             Assert.True(
                 undocumented.Count == 0,
                 "coverage.runsettings excludes types that are not documented in "
-                    + "TestCoverageExemptions.Entries (remove the pattern or add a reasoned "
-                    + "entry): " + string.Join(", ", undocumented));
+                    + "TestCoverageExemptions.Entries and are not structurally exempt (Ext-suffix "
+                    + "or Form-derivation) either (remove the pattern or add a reasoned entry): "
+                    + string.Join(", ", undocumented));
         }
 
         /// <summary>
@@ -124,6 +136,32 @@ namespace KP2FAChecker.Tests.Architecture
             }
 
             return pattern != SharedNamespaceExcludePattern;
+        }
+
+        /// <summary>
+        /// True if <paramref name="pattern"/> names a type that resolves in the production
+        /// assembly AND is structurally exempt from the needs-tests guard via the Ext-suffix or
+        /// Form-derivation rule (see class remarks). A pattern whose type cannot be resolved, or
+        /// that resolves to a type covered by neither rule, is NOT structurally exempt and must
+        /// instead be a documented <see cref="TestCoverageExemptions.Entries"/> item.
+        /// </summary>
+        private static bool IsStructurallyExemptPattern(string pattern)
+        {
+            string prefix = "[" + PluginAssemblyName + "]";
+            if (!pattern.StartsWith(prefix, StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            string typeFullName = pattern.Substring(prefix.Length);
+            Type type = ProductionAssembly.GetType(typeFullName);
+            if (type == null)
+            {
+                return false;
+            }
+
+            return TestCoverageExemptions.IsEntrypointExt(type)
+                || TestCoverageExemptions.IsWinFormsFormDerivation(type);
         }
 
         private static IReadOnlyList<string> ParseExcludePatterns(string runSettingsPath)
