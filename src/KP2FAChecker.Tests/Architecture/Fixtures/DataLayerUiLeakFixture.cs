@@ -30,7 +30,7 @@ namespace KP2FAChecker.Tests.Architecture.Fixtures
     public static class DataLayerUiLeakFixtureMarker
     {
         public const string Purpose =
-            "TDD ROT-Nachweis fuer Guard 1 (Data.* darf nicht von UI/WinForms abhaengen).";
+            "Permanent RED-proof fixture: the Data layer must not depend on UI/WinForms.";
     }
 }
 
