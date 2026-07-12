@@ -131,6 +131,12 @@ namespace KP2FAChecker.Tests.UI
         }
 
         [Fact]
+        public void HasStoredOtp_null_entry_returns_false()
+        {
+            Assert.False(TfaColumnProvider.HasStoredOtp(null));
+        }
+
+        [Fact]
         public void HasStoredOtp_no_fields_returns_false()
         {
             Assert.False(TfaColumnProvider.HasStoredOtp(EntryWith()));

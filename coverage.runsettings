@@ -14,6 +14,33 @@
   Form-derivation, see TestCoverageExemptions.IsEntrypointExt / IsWinFormsFormDerivation): the
   KeePass plugin entry point and the WinForms settings dialog carry no unit-testable logic of
   their own, so a per-class coverage threshold would only ever measure UI/host-wiring noise.
+
+  The trailing "*d__*" entry is a third, DIFFERENT kind of structural exclude: it is a
+  wildcard TYPE-NAME pattern, not a named type, and matches every C#-compiler-generated
+  async/iterator state-machine nested type (e.g. "BackgroundRefreshErrorSink/<Run>d__4")
+  regardless of its enclosing class. These nested types are pure compiler artifacts — never
+  hand-written, never containing testable business logic of their own (the real logic is the
+  async/iterator method body the compiler moved into them) — so they must not surface as their
+  own 0%-or-partial "class" rows that would poison a future per-class coverage threshold. Tried
+  first: coverlet's documented ExcludeByAttribute data-collector option (CompilerGeneratedAttribute;
+  a separate configuration element from the exclude filter list below, so it would not have
+  touched this filter list or CoverageExemptionSyncTests at all) — REJECTED empirically (verified
+  in the canonical KPPasskeyChecker repo, same coverlet version/mechanism here): it also strips
+  every auto-property accessor (get_X/set_X are themselves compiler-generated) and, if a class's
+  only hand-written logic lives inside an async method, the WHOLE class then reports zero
+  instrumentable lines and silently disappears from the report — real coverage damage, not just
+  noise removal — so the exclude filter list is used instead: it targets only the offending
+  nested types by name pattern. A bracket-shaped pattern matching the exact compiler convention
+  (e.g. "*<*>d__*" or "*/<*>d__*", coverlet's Mono.Cecil nested-type separator) does NOT match
+  under coverlet 6.0.2 here (verified: any pattern containing a literal "<" or ">" silently
+  matches nothing, regardless of wildcard placement or exact-vs-prefix form) — only the
+  bracket-free substring form below reliably matches. "d__" is exclusively the Roslyn-emitted
+  state-machine marker;
+  grepping both repos' src\ trees for the literal substring "d__" in .cs source finds zero
+  hand-written hits, so this pattern cannot collide with a real identifier.
+  CoverageExemptionSyncTests recognises this literal pattern as a third structural-whitelist
+  case (see IsStructurallyExemptPattern there) — it is NOT a TestCoverageExemptions.Entries item
+  (no named type to reason about) and does not change that list.
 -->
 <RunSettings>
   <DataCollectionRunSettings>
@@ -22,7 +49,7 @@
         <Configuration>
           <Format>cobertura</Format>
           <Include>[KP2FAChecker]*</Include>
-          <Exclude>[KP2FAChecker]KP2FAChecker.UI.PluginIcon,[KP2FAChecker]KP2FAChecker.Data.TfaApiClient,[KP2FAChecker]KP2FAChecker.Data.TfaDirectoryService,[KP2FAChecker]KP2FAChecker.KP2FACheckerExt,[KP2FAChecker]KP2FAChecker.Settings.TfaSettingsForm,[KP2FAChecker]KeeRadar.Shared.*,[KeePass]*,[xunit*]*</Exclude>
+          <Exclude>[KP2FAChecker]KP2FAChecker.UI.PluginIcon,[KP2FAChecker]KP2FAChecker.Data.TfaApiClient,[KP2FAChecker]KP2FAChecker.Data.TfaDirectoryService,[KP2FAChecker]KP2FAChecker.KP2FACheckerExt,[KP2FAChecker]KP2FAChecker.Settings.TfaSettingsForm,[KP2FAChecker]KeeRadar.Shared.*,[KeePass]*,[xunit*]*,[KP2FAChecker]*d__*</Exclude>
           <IncludeTestAssembly>false</IncludeTestAssembly>
         </Configuration>
       </DataCollector>
