@@ -3,23 +3,22 @@ using Xunit;
 namespace KP2FAChecker.Tests.Architecture.Fixtures
 {
     /// <summary>
-    /// RED-NACHWEIS-FIXTURE (BCL-only-shipping guard — production types must not depend on a
-    /// foreign/NuGet namespace).
+    /// Permanent RED-proof fixture for the BCL-only shipping guard (production types must not
+    /// depend on a foreign/NuGet namespace).
     ///
-    /// Diese Klasse liegt AUSSCHLIESSLICH im Testprojekt fuer
-    /// <see cref="ArchitectureHardeningGuidelinesTests.BclOnly_test_catches_foreign_namespace_violation"/>
-    /// und wird NIE in KP2FAChecker.dll/.plgx geshippt (liegt im Testprojekt, nicht unter
-    /// src\KP2FAChecker\ oder src\Shared\).
+    /// It lives exclusively in the test project, backing
+    /// <see cref="ArchitectureHardeningGuidelinesTests.BclOnly_test_catches_foreign_namespace_violation"/>,
+    /// and is never shipped in KP2FAChecker.dll/.plgx (it sits in the test project, not under
+    /// src\KP2FAChecker\ or src\Shared\).
     ///
-    /// Simuliert absichtlich eine Verletzung von BCL-only-shipping guard: referenziert <c>Xunit.FactAttribute</c>
-    /// (ein Fremd-/NuGet-Typ) direkt aus einem produktiv-aussehenden Namespace heraus.
+    /// It deliberately violates the guard by referencing <c>Xunit.FactAttribute</c> — a
+    /// foreign/NuGet type — from a production-looking namespace.
     ///
-    /// WICHTIG: identisches Muster wie Fixtures\DataLayerUiLeakFixture.cs (Guard 1) — diese Fixture
-    /// deklariert sich absichtlich im PRODUCTION-Namespace "KP2FAChecker.Data" (siehe
-    /// Namespace-Deklaration unten: die Klasse liegt physisch im Testprojekt, deklariert sich aber
-    /// in den Namespace "KP2FAChecker.Data" hinein), damit BCL-only-shipping guards Produktiv-Namespace-Filter
-    /// diese Fixture ueberhaupt in seinen Pruefbereich aufnimmt, sobald die Architecture zusaetzlich
-    /// aus der Testassembly geladen wird (ArchitectureHardeningGuidelines.ProductionAndTestArchitecture).
+    /// Same pattern as Fixtures\DataLayerUiLeakFixture.cs: the type below deliberately declares
+    /// itself into the production namespace "KP2FAChecker.Data" (it is physically part of the
+    /// test project) so that the guard's production-namespace filter picks it up once the
+    /// architecture is also loaded from the test assembly
+    /// (ArchitectureHardeningGuidelines.ProductionAndTestArchitecture).
     /// </summary>
     public static class BclOnlyLeakFixtureMarker
     {
@@ -31,14 +30,16 @@ namespace KP2FAChecker.Tests.Architecture.Fixtures
 
 namespace KP2FAChecker.Data
 {
-    // ACHTUNG: dieser Namespace-Block liegt physisch in der Testprojekt-Datei
-    // Architecture\Fixtures\BclOnlyLeakFixture.cs (KP2FAChecker.Tests), NICHT unter
-    // src\KP2FAChecker\Data\. Er wird daher NIE Teil von KP2FAChecker.dll/.plgx (siehe
-    // Klassendoku oben).
+    // NOTE: this namespace block physically lives in the test-project file
+    // Architecture\Fixtures\BclOnlyLeakFixture.cs (KP2FAChecker.Tests), NOT under
+    // src\KP2FAChecker\Data\. It therefore never becomes part of KP2FAChecker.dll/.plgx
+    // (see the type documentation above).
     internal sealed class RogueBclOnlyLeakType
     {
-        // Verletzung: direkte Abhaengigkeit von einem Fremd-/NuGet-Typ (Xunit.FactAttribute), der
-        // nicht unter System.*/Microsoft.*/KeePass*/KP2FAChecker.*/KeeRadar.Shared.* liegt.
+        // Violation: a direct dependency on a foreign/NuGet type (Xunit.FactAttribute) that is
+        // outside System.*/Microsoft.*/KeePass*/Coverlet*/KP2FAChecker.*/KeeRadar.Shared.*
+        // (Coverlet is allowed because the coverage collector instruments the production assembly;
+        // see the BclOrSelfNamespaceFilter comment in ArchitectureHardeningGuidelines).
         public object MakeRogueXunitInstance()
         {
             return new FactAttribute();

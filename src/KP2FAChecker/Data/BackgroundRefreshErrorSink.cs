@@ -18,9 +18,9 @@ namespace KP2FAChecker.Data
     /// fetch that fell back to cache) and must not be reinterpreted here. This sink only covers the
     /// previously-unobserved fire-and-forget edge around the <c>Task.Run</c> call sites.
     ///
-    /// Mirrored from KPPasskeyChecker.Data.BackgroundRefreshErrorSink (Architecture-Assessment
-    /// 2026-07-02, Achse 4 / Rangliste #2). This type is plugin-local (KP2FAChecker.Data), not
-    /// Shared — it is mirrored by hand in both plugins rather than synced via sync-shared.ps1.
+    /// Mirrored from KPPasskeyChecker.Data.BackgroundRefreshErrorSink. This type is plugin-local
+    /// (KP2FAChecker.Data), not Shared — it is mirrored by hand in both plugins rather than
+    /// synced via sync-shared.ps1.
     /// </summary>
     public sealed class BackgroundRefreshErrorSink
     {

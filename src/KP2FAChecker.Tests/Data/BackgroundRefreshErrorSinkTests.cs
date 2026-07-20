@@ -6,8 +6,7 @@ using Xunit;
 namespace KP2FAChecker.Tests.Data
 {
     /// <summary>
-    /// Architecture-Assessment 2026-07-02, Achse 4 / Rangliste #2 ("Fehler-Senke
-    /// fuer fire-and-forget-Tasks"), mirrored from KPPasskeyChecker.Tests for
+    /// Error sink for fire-and-forget refresh tasks, mirrored from KPPasskeyChecker.Tests for
     /// <see cref="TfaDirectoryService"/>. <see cref="TfaDirectoryService.Start"/> and
     /// <see cref="TfaDirectoryService.ScheduleTimer"/> currently kick off
     /// <c>Task.Run(() =&gt; RefreshAsync(false))</c> without observing the task's outcome. If an
@@ -20,9 +19,9 @@ namespace KP2FAChecker.Tests.Data
     /// <c>Initialize(TfaSettingsStore, string)</c> factory), and that factory requires a real
     /// <c>KeePass.Plugins.IPluginHost</c> plus network access via the internally-constructed
     /// <c>TfaApiClient</c> — there is no injection seam today (Immutable-Core: this test suite
-    /// does not force one). Per the task's escape hatch, this test targets the smallest
-    /// observable unit the fix requires: a guarded task-runner ("error sink") that wraps a
-    /// fire-and-forget <see cref="Func{Task}"/> and writes any escaping exception into an
+    /// does not force one). This test therefore targets the smallest observable unit the fix
+    /// requires, and names that boundary explicitly: a guarded task-runner ("error sink") that
+    /// wraps a fire-and-forget <see cref="Func{Task}"/> and writes any escaping exception into an
     /// observable slot instead of leaving it unobserved.
     ///
     /// This type (<c>BackgroundRefreshErrorSink</c>) is wired through <c>TfaDirectoryService.Start</c>

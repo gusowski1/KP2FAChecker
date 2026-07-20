@@ -4,28 +4,23 @@ using KP2FAChecker.UI;
 namespace KP2FAChecker.Tests.Architecture.Fixtures
 {
     /// <summary>
-    /// RED-NACHWEIS-FIXTURE (Guard 1: Data.* &#8869; UI).
+    /// Permanent RED-proof fixture for the layering guard "Data.* must not depend on UI".
     ///
-    /// Diese Klasse existiert AUSSCHLIESSLICH als Testfixture fuer
+    /// It exists exclusively as a test fixture for
     /// <see cref="ArchitectureHardeningGuidelinesTests.Guard1_layering_test_catches_Data_to_UI_violation"/>.
-    /// Sie ist KEIN Produktivcode und wird NICHT in KP2FAChecker.dll/.plgx geshippt (liegt im
-    /// Testprojekt, nicht unter src\KP2FAChecker\).
+    /// It is not production code and is never shipped in KP2FAChecker.dll/.plgx (it sits in the
+    /// test project, not under src\KP2FAChecker\).
     ///
-    /// Simuliert absichtlich eine Verletzung der Schichtgrenze "Data.* darf nicht von
-    /// System.Windows.Forms oder KP2FAChecker.UI.* abhaengen": referenziert MessageBox
-    /// (System.Windows.Forms) UND TfaColumnProvider (KP2FAChecker.UI.*).
+    /// It deliberately violates the boundary "Data.* must not depend on System.Windows.Forms or
+    /// KP2FAChecker.UI.*" by referencing both MessageBox (System.Windows.Forms) and
+    /// TfaColumnProvider (KP2FAChecker.UI.*).
     ///
-    /// WICHTIG fuer den coder (GREEN-Schritt) — siehe das strukturell identische Pendant in
-    /// KPPasskeyChecker fuer die vollstaendige Begruendung: der Guard muss die
-    /// ArchUnitNET-Architecture zusaetzlich zur ProductionAssembly auch aus der Testassembly
-    /// laden (new ArchLoader().LoadAssemblies(ProductionAssembly, TestAssembly).Build() mit
-    /// TestAssembly = typeof(ArchitectureHardeningGuidelinesTests).Assembly), NUR fuer die
-    /// ROT-Nachweis-Architecture (ProductionAndTestArchitecture) — die Green-Architecture
-    /// (ProductionOnlyArchitecture) bleibt production-only. Diese Fixture nutzt bewusst den
-    /// PRODUCTION-Namespace "KP2FAChecker.Data" als literalen String-Namespace (siehe
-    /// Namespace-Deklaration unten: die Klasse liegt physisch im Testprojekt, deklariert sich
-    /// aber im Namespace "KP2FAChecker.Data" hinein), damit der reale, ungeaenderte Guard 1
-    /// (ResideInNamespaceMatching("^KP2FAChecker\.Data")) ohne Sonderfall-Logik zuschlaegt.
+    /// The type below deliberately declares itself into the production namespace
+    /// "KP2FAChecker.Data" (it is physically part of the test project) so that the unmodified
+    /// guard filter (ResideInNamespaceMatching("^KP2FAChecker\.Data")) matches it without any
+    /// special-case logic. Only the RED-proof architecture
+    /// (ArchitectureHardeningGuidelines.ProductionAndTestArchitecture) includes the test assembly;
+    /// the green-path architecture (ProductionOnlyArchitecture) stays production-only.
     /// </summary>
     public static class DataLayerUiLeakFixtureMarker
     {
@@ -36,25 +31,23 @@ namespace KP2FAChecker.Tests.Architecture.Fixtures
 
 namespace KP2FAChecker.Data
 {
-    // ACHTUNG: Dieser Namespace-Block liegt physisch in der Testprojekt-Datei
-    // Architecture\Fixtures\DataLayerUiLeakFixture.cs (KP2FAChecker.Tests), NICHT unter
-    // src\KP2FAChecker\Data\. Er wird daher NIE Teil von KP2FAChecker.dll/.plgx (siehe
-    // Klassendoku oben). Die absichtliche Namespace-Wahl "KP2FAChecker.Data" ist noetig, damit
-    // Guard 1 (ResideInNamespaceMatching("^KP2FAChecker\.Data")) diese Fixture ueberhaupt in
-    // seinen Pruefbereich aufnimmt, sobald der coder die Architecture zusaetzlich aus der
-    // Testassembly laedt (siehe DataLayerUiLeakFixtureMarker-Doku).
+    // NOTE: this namespace block physically lives in the test-project file
+    // Architecture\Fixtures\DataLayerUiLeakFixture.cs (KP2FAChecker.Tests), NOT under
+    // src\KP2FAChecker\Data\. It therefore never becomes part of KP2FAChecker.dll/.plgx
+    // (see the type documentation above). The deliberate "KP2FAChecker.Data" namespace is what
+    // brings this fixture into the guard's scope once the architecture is also loaded from the
+    // test assembly.
     internal sealed class RogueDataLayerType
     {
-        // Verletzung A: direkte Abhaengigkeit von System.Windows.Forms.
+        // Violation A: a direct dependency on System.Windows.Forms.
         public void ShowRogueMessageBox()
         {
             MessageBox.Show("This must never compile-time-depend from Data.* in production.");
         }
 
-        // Verletzung B: direkte Abhaengigkeit von KP2FAChecker.UI.*.
-        // CS0649 ist absichtlich unterdrueckt: der Guard prueft den DEKLARIERTEN TYP des Feldes
-        // (die Typ-Abhaengigkeit), nicht seinen Laufzeitwert -- das Feld bleibt daher bewusst
-        // unzugewiesen.
+        // Violation B: a direct dependency on KP2FAChecker.UI.*.
+        // CS0649 is suppressed deliberately: the guard inspects the field's DECLARED TYPE (the
+        // type dependency), not its runtime value, so the field is intentionally left unassigned.
 #pragma warning disable CS0649
         public TfaColumnProvider RogueUiReference;
 #pragma warning restore CS0649
