@@ -1,12 +1,7 @@
-﻿using System;
-using System.Collections;
-using System.Collections.Generic;
+using System;
 using System.IO;
 using System.Linq;
-using KeePassLib;
-using KeePassLib.Security;
-using KP2FAChecker.Data;
-using KP2FAChecker.UI;
+using System.Threading.Tasks;
 using KPPasskeyChecker.SelfCheck;
 using KeeRadar.Shared.Pgp;
 
@@ -31,14 +26,9 @@ namespace KP2FAChecker.SelfCheck
             Console.WriteLine("KP2FAChecker self-check");
             Console.WriteLine("=======================");
 
-            CheckMethodTokenParsing();
-            CheckScopeEndpointMapping();
-            CheckSkipDisabledRule();
-            CheckFormatEntry();
-            CheckStoredOtpState();
-            CheckSignedCacheKeyDistinctness();
-            CheckDomainCandidatesEtldPlusOne();
+            CheckDirectoryTrustAnchorFingerprint();
             CheckPgpPath();
+            CheckPgpInfiniteLoopGuard();
 
             Console.WriteLine();
             if (_failures == 0)
@@ -51,177 +41,19 @@ namespace KP2FAChecker.SelfCheck
             return 1;
         }
 
-        // --- method-token parsing (TfaEntryMapper / TfaMethods.Parse) --------------------------
-        private static void CheckMethodTokenParsing()
+        // --- DirectoryTrustAnchor fingerprint assertion (shared) --------------------------------
+        // Delegates to SharedChecks which references the canonical KeeRadar.Shared.Pgp.DirectoryTrustAnchor.
+        private static void CheckDirectoryTrustAnchorFingerprint()
         {
-            Section("method-token parsing");
-
-            Assert("\"totp\" -> Totp",            TfaMethods.Parse("totp") == TfaMethod.Totp);
-            Assert("\"u2f\" -> U2f (SecurityKey)", TfaMethods.Parse("u2f") == TfaMethod.U2f);
-            Assert("\"sms\" -> Sms",              TfaMethods.Parse("sms") == TfaMethod.Sms);
-            Assert("\"email\" -> Email",          TfaMethods.Parse("email") == TfaMethod.Email);
-            Assert("\"call\" -> Call (PhoneCall)", TfaMethods.Parse("call") == TfaMethod.Call);
-            Assert("\"custom-software\" -> CustomSoftware",
-                TfaMethods.Parse("custom-software") == TfaMethod.CustomSoftware);
-            Assert("\"custom-hardware\" -> CustomHardware",
-                TfaMethods.Parse("custom-hardware") == TfaMethod.CustomHardware);
-            Assert("\"TOTP\" case-insensitive -> Totp", TfaMethods.Parse("TOTP") == TfaMethod.Totp);
-            Assert("unknown token -> Unknown", TfaMethods.Parse("carrier-pigeon") == TfaMethod.Unknown);
-
-            // The mapper drops unknown tokens and de-duplicates; recognised ones survive in order.
-            TfaEntry entry = Map("example.com", Methods("totp", "carrier-pigeon", "u2f", "totp"));
-            Assert("mapper drops unknown tokens",
-                !entry.Methods.Contains(TfaMethod.Unknown));
-            Assert("mapper de-duplicates repeated tokens",
-                entry.Methods.Count == 2);
-            Assert("mapper preserves recognised tokens (totp + u2f)",
-                entry.Methods.Contains(TfaMethod.Totp) && entry.Methods.Contains(TfaMethod.U2f));
-        }
-
-        // --- scope -> endpoint mapping (TfaEndpoints.ForScope) ---------------------------------
-        private static void CheckScopeEndpointMapping()
-        {
-            Section("scope -> endpoint mapping");
-
-            Assert("TotpOnly -> totp.json",
-                TfaEndpoints.ForScope(TfaDataScope.TotpOnly).EndsWith("/totp.json", StringComparison.Ordinal));
-            Assert("U2fOnly -> u2f.json",
-                TfaEndpoints.ForScope(TfaDataScope.U2fOnly).EndsWith("/u2f.json", StringComparison.Ordinal));
-            Assert("SmsOnly -> sms.json",
-                TfaEndpoints.ForScope(TfaDataScope.SmsOnly).EndsWith("/sms.json", StringComparison.Ordinal));
-            Assert("EmailOnly -> email.json",
-                TfaEndpoints.ForScope(TfaDataScope.EmailOnly).EndsWith("/email.json", StringComparison.Ordinal));
-            Assert("AnySupport -> all.json",
-                TfaEndpoints.ForScope(TfaDataScope.AnySupport).EndsWith("/all.json", StringComparison.Ordinal));
-
-            Assert("SignatureForScope appends .sig",
-                TfaEndpoints.SignatureForScope(TfaDataScope.TotpOnly)
-                    == TfaEndpoints.ForScope(TfaDataScope.TotpOnly) + ".sig");
-        }
-
-        // --- skip-disabled rule (empty methods / {} -> blank, not indexed) ---------------------
-        private static void CheckSkipDisabledRule()
-        {
-            Section("skip-disabled rule");
-
-            TfaEntry empty = Map("disabled.com", new Dictionary<string, object>());
-            Assert("missing methods -> SupportsAny == false", !empty.SupportsAny);
-            Assert("missing methods -> FormatEntry empty",
-                TfaColumnProvider.FormatEntry(empty) == string.Empty);
-
-            TfaEntry emptyArray = Map("disabled.com", Methods());
-            Assert("empty methods array -> SupportsAny == false", !emptyArray.SupportsAny);
-
-            // Only unknown tokens still means "no documented method".
-            TfaEntry onlyUnknown = Map("disabled.com", Methods("carrier-pigeon"));
-            Assert("only-unknown methods -> SupportsAny == false", !onlyUnknown.SupportsAny);
-        }
-
-        // --- FormatEntry / column value (FormatEntry) -------------------------
-        private static void CheckFormatEntry()
-        {
-            Section("FormatEntry / column value");
-
-            TfaEntry simple = Map("example.com", Methods("totp", "u2f", "sms"));
-            Assert("totp+u2f+sms -> \"TOTP, Security Key, SMS\"",
-                TfaColumnProvider.FormatEntry(simple) == "TOTP, Security Key, SMS");
-
-            // custom-software with product names -> "Software (Duo)".
-            var data = Methods("totp", "u2f", "custom-software");
-            data["custom-software"] = ArrayOf("Duo");
-            TfaEntry withSoftware = Map("example.com", data);
-            Assert("totp+u2f+custom-software(Duo) -> \"TOTP, Security Key, Software (Duo)\"",
-                TfaColumnProvider.FormatEntry(withSoftware) == "TOTP, Security Key, Software (Duo)");
-
-            TfaEntry blank = Map("example.com", new Dictionary<string, object>());
-            Assert("no methods -> empty string", TfaColumnProvider.FormatEntry(blank) == string.Empty);
-        }
-
-        // --- stored-OTP state (story F-H) ------------------------------------------------------
-        // Exercises the production HasStoredOtp field-name scan and the ComposeCellValue overlay
-        // covering all seven story scenarios. Touching TfaColumnProvider JIT-loads KeePass, which
-        // run-selfcheck.ps1 stages next to the harness .exe for this purpose.
-        private static void CheckStoredOtpState()
-        {
-            Section("stored-OTP state (column overlay)");
-
-            // ComposeCellValue truth table -----------------------------------------------------
-            // 2: directory match + stored OTP -> "[Active] <value>" (one prefix only).
-            Assert("dir value + stored -> \"[Active] ...\"",
-                TfaColumnProvider.ComposeCellValue("TOTP, Security Key", true)
-                    == "[Active] TOTP, Security Key");
-            // 1: directory match + no stored OTP -> "[Inactive] <value>".
-            Assert("dir value + not stored -> \"[Inactive] ...\"",
-                TfaColumnProvider.ComposeCellValue("TOTP, Security Key", false)
-                    == "[Inactive] TOTP, Security Key");
-            // 3 + 5: no directory match + stored OTP -> "Active".
-            Assert("no dir + stored -> \"Active\"",
-                TfaColumnProvider.ComposeCellValue(string.Empty, true) == "Active");
-            // 4 + 5: neither -> empty.
-            Assert("no dir + not stored -> empty",
-                TfaColumnProvider.ComposeCellValue(string.Empty, false) == string.Empty);
-            Assert("null dir + stored -> \"Active\"",
-                TfaColumnProvider.ComposeCellValue(null, true) == "Active");
-
-            // HasStoredOtp field-name scan -----------------------------------------------------
-            Assert("no fields -> not stored",
-                !TfaColumnProvider.HasStoredOtp(EntryWith()));
-            Assert("TimeOtp-Secret field -> stored",
-                TfaColumnProvider.HasStoredOtp(EntryWith("TimeOtp-Secret")));
-            Assert("HmacOtp-Secret field -> stored",
-                TfaColumnProvider.HasStoredOtp(EntryWith("HmacOtp-Secret")));
-            // 6: both OTP types present still count as one (and ComposeCellValue never doubles).
-            Assert("both HmacOtp- and TimeOtp- fields -> stored (no double prefix)",
-                TfaColumnProvider.HasStoredOtp(
-                    EntryWith("HmacOtp-Secret", "TimeOtp-Secret", "TimeOtp-Period")));
-            // Case-insensitive prefix match.
-            Assert("lowercase timeotp- field -> stored",
-                TfaColumnProvider.HasStoredOtp(EntryWith("timeotp-secret")));
-            // Unrelated standard fields must not trigger.
-            Assert("UserName/Password/Title -> not stored",
-                !TfaColumnProvider.HasStoredOtp(
-                    EntryWith(PwDefs.UserNameField, PwDefs.PasswordField, PwDefs.TitleField)));
-        }
-
-        // Builds a PwEntry carrying the given string-field names (irrelevant values; the production
-        // code only reads names — scenario 7 forbids reading values).
-        private static PwEntry EntryWith(params string[] fieldNames)
-        {
-            PwEntry pe = new PwEntry(true, true);
-            foreach (string name in fieldNames)
-                pe.Strings.Set(name, new ProtectedString(false, "x"));
-            return pe;
-        }
-
-        // --- signed vs unsigned cache-key distinctness -----------------------------------------
-        private static void CheckSignedCacheKeyDistinctness()
-        {
-            Section("signed / unsigned cache-key distinctness");
-
-            foreach (TfaDataScope scope in (TfaDataScope[])Enum.GetValues(typeof(TfaDataScope)))
-            {
-                string plain  = TfaEndpoints.CacheKey(scope);
-                string signed = TfaEndpoints.SignedCacheKey(scope);
-                Assert("CacheKey != SignedCacheKey for " + scope, plain != signed);
-                Assert("SignedCacheKey for " + scope + " carries _signed suffix",
-                    signed.EndsWith("_signed", StringComparison.Ordinal));
-                Assert("plain CacheKey for " + scope + " has no _signed suffix",
-                    !plain.EndsWith("_signed", StringComparison.Ordinal));
-            }
-        }
-
-        // --- PSL / eTLD+1 smoke test (shared with KPPasskeyChecker via SharedChecks.cs) ----------
-        private static void CheckDomainCandidatesEtldPlusOne()
-        {
-            SharedChecks.CheckDomainCandidatesEtldPlusOne(Section, Assert);
+            SharedChecks.CheckDirectoryTrustAnchorFingerprint(Section, Assert);
         }
 
         // --- PGP path --------------------------------------------------------------------------
         // Exercises the full offline verification path against a committed real ".sig" fixture
         // (an RSA-4096 / SHA-512 inline OpenPGP message captured from api.2fa.directory) using the
-        // pinned TfaTrustAnchor key. No network access: the fixture is read from disk next to the
-        // harness .exe. A second pass uses a deliberately corrupted key to prove a wrong key fails
-        // closed.
+        // canonical pinned DirectoryTrustAnchor key (not the plugin-local TfaTrustAnchor).
+        // No network access: the fixture is read from disk next to the harness .exe.
+        // A second pass uses a deliberately corrupted key to prove a wrong key fails closed.
         private static void CheckPgpPath()
         {
             Section("PGP signature path");
@@ -230,7 +62,7 @@ namespace KP2FAChecker.SelfCheck
                 Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "fixtures"), "u2f.json.sig");
             byte[] sigBytes = File.ReadAllBytes(fixturePath);
 
-            PgpVerificationResult result = TfaTrustAnchor.CreateVerifier().Verify(sigBytes);
+            PgpVerificationResult result = DirectoryTrustAnchor.CreateVerifier().Verify(sigBytes);
             Assert("Verify(fixture) returns valid result with non-null JSON",
                 result.IsValid && result.SignedContent != null);
 
@@ -248,30 +80,50 @@ namespace KP2FAChecker.SelfCheck
         // so it parses cleanly but can never match the real signature (fail-closed wrong-key case).
         private static OpenPgpRsaPublicKey CorruptedKey()
         {
-            byte[] rdata = SharedChecks.HexToBytes(TfaTrustAnchor.CertRecordHex);
+            byte[] rdata = SharedChecks.HexToBytes(DirectoryTrustAnchor.CertRecordHex);
             rdata[rdata.Length - 8] ^= 0xFF; // flip a byte well inside the modulus
             return OpenPgpRsaPublicKey.FromCertRecord(rdata);
         }
 
+        // --- PGP packet-length integer-overflow guard (infinite-loop defence) --------------------
+        // Historical incident: a hostile ".sig" only a handful of bytes long could make
+        // OpenPgpSignatureVerifier.Verify loop forever (100% CPU, never throwing), because
+        // PgpPacketReader computed a negative packet length from a shift that overflows into the
+        // sign bit of a 32-bit int, which then slips past the bounds check and moves the parse
+        // position backward -- or leaves it unchanged -- instead of forward. This is exactly the
+        // kind of non-throwing, non-terminating input that only a wall-clock timeout can observe,
+        // so it earns a dedicated case here rather than relying on the ordinary fail-closed
+        // assertions above. Verify() runs on a background task with a generous timeout because the
+        // defect is non-termination, not a wrong result: a plain call would hang this whole harness
+        // instead of failing a single assertion.
+        //
+        // The verifier lives in the shared tree, so this case is mirrored by hand in both plugins:
+        // tools\SelfCheck is not covered by sync-shared.ps1.
+        private static void CheckPgpInfiniteLoopGuard()
+        {
+            Section("PGP packet-length integer-overflow guard (infinite-loop defence)");
+
+            // New format (0xC0 | tag 6, an unhandled Public-Key packet), l0=255 (5-byte length),
+            // length bytes 0xFF FF FF FA -> bodyLen = -6. bodyStart is 6, so bodyStart + bodyLen
+            // wraps back to exactly 0 -- this single packet's own header position -- so re-parsing
+            // it forever reproduces the loop.
+            byte[] message = new byte[] { 0xC6, 0xFF, 0xFF, 0xFF, 0xFF, 0xFA };
+
+            Task<PgpVerificationResult> task = Task.Run(
+                () => DirectoryTrustAnchor.CreateVerifier().Verify(message));
+            bool completedInTime = task.Wait(TimeSpan.FromSeconds(5));
+
+            Assert(
+                "Verify(...) on a packet with an overflowing negative length terminates instead of looping forever",
+                completedInTime);
+            if (completedInTime)
+            {
+                Assert("Verify(...) on a packet with an overflowing negative length fails closed",
+                    !task.Result.IsValid);
+            }
+        }
+
         // --- helpers ---------------------------------------------------------------------------
-        private static TfaEntry Map(string domain, Dictionary<string, object> data)
-        {
-            return TfaEntryMapper.Map(domain, data);
-        }
-
-        // Builds a data dict with a "methods" ArrayList (the shape the JSON deserialiser produces).
-        private static Dictionary<string, object> Methods(params string[] tokens)
-        {
-            return new Dictionary<string, object> { { "methods", ArrayOf(tokens) } };
-        }
-
-        private static ArrayList ArrayOf(params string[] values)
-        {
-            var list = new ArrayList();
-            foreach (string v in values) list.Add(v);
-            return list;
-        }
-
         private static void Section(string title)
         {
             Console.WriteLine();

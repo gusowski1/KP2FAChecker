@@ -46,14 +46,21 @@ namespace KP2FAChecker.UI
             // with a stored OTP secret but no directory match still shows "Active".
             bool hasStoredOtp = HasStoredOtp(pe);
 
-            string directoryValue = LookupDirectoryValue(pe);
-            return ComposeCellValue(directoryValue, hasStoredOtp);
+            bool directoryHasData;
+            string directoryValue = LookupDirectoryValue(pe, out directoryHasData);
+            return ComposeCellValue(directoryValue, hasStoredOtp, directoryHasData);
         }
 
         // Directory-only column value (or empty) for the entry, factoring out availability/URL/lookup
-        // gating from the stored-OTP overlay applied in ComposeCellValue.
-        private static string LookupDirectoryValue(PwEntry pe)
+        // gating from the stored-OTP overlay applied in ComposeCellValue. directoryHasData is true
+        // only when the directory was actually consultable for this entry (service available,
+        // directory loaded, entry has a lookupable host) and simply had no match — it is false when the
+        // directory isn't loaded yet/errored, or the entry has no URL, so the caller can distinguish
+        // "checked, nothing found" ([No Data]) from "couldn't check" (blank).
+        private static string LookupDirectoryValue(PwEntry pe, out bool directoryHasData)
         {
+            directoryHasData = false;
+
             if (!TfaDirectoryService.IsAvailable) return string.Empty;
 
             TfaDirectory dir = TfaDirectoryService.Current.Directory;
@@ -61,6 +68,8 @@ namespace KP2FAChecker.UI
 
             string host = ExtractHost(pe);
             if (host == null) return string.Empty;
+
+            directoryHasData = true;
 
             TfaEntry entry = Lookup(dir, host);
             return entry == null ? string.Empty : FormatEntry(entry);
@@ -72,20 +81,29 @@ namespace KP2FAChecker.UI
         /// <list type="bullet">
         /// <item>directory match + stored OTP -&gt; "[Active] &lt;value&gt;"</item>
         /// <item>directory match + no stored OTP -&gt; "[Inactive] &lt;value&gt;"</item>
-        /// <item>no directory match + stored OTP -&gt; "Active"</item>
-        /// <item>neither -&gt; empty</item>
+        /// <item>no directory match + stored OTP -&gt; "[Active]"</item>
+        /// <item>no directory match + not stored + directory was consultable (directoryHasData) -&gt;
+        /// "[No Data]" (case a: directory checked, no hit)</item>
+        /// <item>no directory match + not stored + directory not consultable -&gt; empty (case b/c:
+        /// directory unavailable, or entry has no lookupable URL)</item>
         /// </list>
         /// The status indicator is a prefix so it always sits at position 0 regardless of the
         /// directory value's length; "[Inactive]" surfaces that 2FA is possible but not yet set up.
+        /// The "[Active]" form is used consistently whether or not the domain is in the directory.
+        /// <paramref name="directoryHasData"/> is only consulted in the fully-blank, not-stored case —
+        /// a directory hit or a stored OTP secret always takes precedence over it. A null
+        /// <paramref name="directoryValue"/> is treated the same as an empty one.
         /// </summary>
-        internal static string ComposeCellValue(string directoryValue, bool hasStoredOtp)
+        internal static string ComposeCellValue(string directoryValue, bool hasStoredOtp, bool directoryHasData)
         {
             bool hasDirectoryValue = !string.IsNullOrEmpty(directoryValue);
 
             if (hasDirectoryValue)
                 return (hasStoredOtp ? "[Active] " : "[Inactive] ") + directoryValue;
 
-            return hasStoredOtp ? "Active" : string.Empty;
+            if (hasStoredOtp) return "[Active]";
+
+            return directoryHasData ? "[No Data]" : string.Empty;
         }
 
         /// <summary>
